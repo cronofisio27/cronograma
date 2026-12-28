@@ -1,0 +1,1 @@
+{"name": "Meu cronograma de estudos", "short_name": "Cronograma", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#cfe8fb", "theme_color": "#cfe8fb", "lang": "pt-BR", "icons": [{"src": "icone.png", "sizes": "512x512", "type": "image/png"}]}
