@@ -54,7 +54,7 @@ input,textarea{width:100%;min-height:48px;border:0;border-radius:18px;background
 .nt{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.nt button,.df button{background:#fff;border-radius:14px;font-weight:700;text-align:center}.df{display:flex;flex-wrap:wrap;gap:7px}.df button{padding:0 14px;font-size:15px}
 .cs{background:#fff;border-radius:22px;padding:16px 18px;margin-top:16px}.cs ul{padding-left:20px;margin:8px 0 14px}.cs li{margin:4px 0}.cs h2{margin:0}
 /* Questões */
-.qq{background:#fff;border-radius:22px;padding:16px 18px}.qq .par{margin-top:0}.qq label{font-weight:700;font-size:15px}.qq input{background:var(--gelo);margin-top:4px;font-weight:700;font-size:18px}.qq .bt{margin-top:12px}.qq .tt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.qq .tt strong{font-size:24px;color:var(--azul)}.qq .pr{margin:6px 0 16px}.er{color:#a1273f;font-weight:700;margin-top:10px}.er:empty{display:none}
+.qq{background:#fff;border-radius:22px;padding:16px 18px}.qq .par{margin-top:0}.qq label{font-weight:700;font-size:15px}.qq input{background:var(--gelo);margin-top:4px;font-weight:700;font-size:18px}.qq .bt{margin-top:12px}a.bt,a.lk,a.mq{text-decoration:none}a.bt{display:grid;place-items:center}.qq>a.bt{margin-top:0}a.lk{min-height:44px;display:grid;place-items:center;margin-top:0}a.mq{grid-column:2;color:var(--azul);font-weight:700;min-height:44px;display:flex;align-items:center}.qq .outro{border-top:1px solid var(--linha);margin:16px 0 8px;padding-top:14px;font-weight:700;font-size:15px}.ap span{display:inline-block;background:#fff0cd;color:#5f4300;font-weight:700;border-radius:13px;padding:5px 13px;margin:0 7px 7px 0;overflow-wrap:anywhere}.ap small{display:block;color:var(--leve);margin-top:4px}.qq .tt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.qq .tt strong{font-size:24px;color:var(--azul)}.qq .pr{margin:6px 0 16px}.er{color:#a1273f;font-weight:700;margin-top:10px}.er:empty{display:none}
 .ac{display:grid;grid-template-columns:minmax(92px,auto) 1fr 48px;gap:0 10px;align-items:center;padding:7px 0;width:100%}.ac .pr{margin:0}.ac b{font-weight:700}.ac span{text-align:right}.ac small{grid-column:2/4;color:var(--leve);font-size:14px}
 /* Bibliografia */
 .bb{background:#fff;border-radius:22px;padding:4px 18px 16px}.bb h3{font-size:14px;font-weight:700;color:var(--ct);background:var(--cl);border-radius:12px;padding:3px 11px;width:max-content;margin:16px 0 2px}
@@ -1788,7 +1788,10 @@ const hm=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+'h'+
 let agora=()=>new Date(),hoje=iso(agora());
 /* ===== Estado salvo ===== */
 let S={itens:{},aj:{}},pend={};const LS='cronograma2';
+/* Banco de questões: só leitura. qb = questões feitas por conteúdo; ap = termos que faltam aprender. */
+const BQ='../questoes/',JUNTO={ca13:'ca02',ca29:'ca28',su13:'s01'},SEMQ=['ca16','ca26','su03','sep','lux'];
 try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x){S=x.S;pend=x.pend||{}}}catch(e){}
+S.qb??={};S.ap??={};
 const guarda=()=>{try{localStorage.setItem(LS,JSON.stringify({S,pend}))}catch(e){}};
 let db=null,gravando=false;const $=id=>document.getElementById(id),local=$('local');
 async function manda(){if(!db||gravando)return;gravando=true;
@@ -1865,12 +1868,15 @@ const relogio=s=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h+':'+
 setInterval(()=>{const e=$('tm'),t=tempo();if(e&&t){const s=SL.find(x=>x.id==t.id);if(s){const v=total(s);e.textContent=relogio(v);const b=$('tb');if(b)b.style.width=Math.min(100,v/prev(s)*100)+'%'}}},1000);
 const prev=s=>3600*(PL[data(s)]?.length>1?1:2);
 /* ===== Questões: cada registro é [dia, feitas, certas] no documento do conteúdo ===== */
-const soma=ids=>{let n=0,a=0;for(const i of ids)for(const x of (S.itens[i]||{}).qs||[]){n+=x[1];a+=x[2]}return{n,a,p:n?Math.round(a/n*100):0}};
+const soma=ids=>{let n=0,a=0;for(const i of ids)for(const x of [...((S.itens[i]||{}).qs||[]),...((S.qb[i]||{}).qs||[])]){n+=x[1];a+=x[2]}return{n,a,p:n?Math.round(a/n*100):0}};
 const qt=(n,x)=>n+' '+(n==1?x[0]:x[1]);
-function questoes(c){const t=soma([c.id]);
- return`<h2>Questões</h2><section class="qq" style="${cor(AR[c.a])}">${t.n?`<div class="tt"><p>${qt(t.n,['feita','feitas'])}, ${qt(t.a,['certa','certas'])}</p><strong>${t.p}%</strong></div><div class="pr"><i style="width:${t.p}%"></i></div>`:''}<div class="par"><label>Fiz<input type="number" id="qn" inputmode="numeric" min="1" max="500"></label><label>Acertei<input type="number" id="qa" inputmode="numeric" min="0" max="500"></label></div><p class="er" id="qe" role="alert"></p><button class="bt" data-qmais>Adicionar questões</button>${t.n?'<button class="lk" data-qmenos>Apagar o último registro</button>':''}</section>`}
+const linkQ=(c,cl)=>SEMQ.includes(c.id)?'':`<a class="${cl}" href="${BQ}?c=${c.id}">Responder questões</a>`;
+function aprender(c){const id=JUNTO[c.id]||c.id,l=Object.values(S.ap).filter(o=>o.termo&&(o.conteudos||[]).includes(id)).sort((a,b)=>semAc(a.termo)<semAc(b.termo)?-1:1),f=l.filter(o=>!o.aprendido),k=l.filter(o=>o.aprendido);
+ return l.length?`<h2>O que ainda não sei</h2><section class="qq ap" style="${cor(AR[c.a])}">${f.length?`<p>${f.map(o=>`<span>${esc(o.termo)}</span>`).join('')}</p>`:'<p class="leve">Você já aprendeu todos os termos daqui.</p>'}${k.length?`<small>Já aprendi: ${esc(k.map(o=>o.termo).join(', '))}</small>`:''}<a class="lk" href="${BQ}?v=aprender">Abrir no banco</a></section>`:''}
+function questoes(c){const t=soma([c.id]),manual=((S.itens[c.id]||{}).qs||[]).length,j=JUNTO[c.id];
+ return`<h2>Questões</h2><section class="qq" style="${cor(AR[c.a])}">${t.n?`<div class="tt"><p>${qt(t.n,['feita','feitas'])}, ${qt(t.a,['certa','certas'])}</p><strong>${t.p}%</strong></div><div class="pr"><i style="width:${t.p}%"></i></div>`:''}${linkQ(c,'bt')||'<p class="leve">O banco ainda não tem questões deste conteúdo.</p>'}${j?`<p class="leve" style="margin-top:8px">No banco, elas ficam em ${esc(C[j].t)}, e os acertos contam lá.</p>`:''}<p class="outro">Fez questões em outro lugar? Anote aqui.</p><div class="par"><label>Fiz<input type="number" id="qn" inputmode="numeric" min="1" max="500"></label><label>Acertei<input type="number" id="qa" inputmode="numeric" min="0" max="500"></label></div><p class="er" id="qe" role="alert"></p><button class="bt s" data-qmais>Anotar</button>${manual?'<button class="lk" data-qmenos>Apagar a última anotação</button>':''}</section>${aprender(c)}`}
 function acertos(){const g=soma(Object.keys(C));
- return`<div class="se" style="margin-top:22px"><h2>Acertos por área</h2>${g.n?`<strong>${g.p}%</strong>`:''}</div>${g.n?`<p class="leve">${qt(g.n,['questão feita','questões feitas'])}, ${qt(g.a,['certa','certas'])}</p>`+Object.keys(AR).map(k=>{const t=soma(deA(k).map(c=>c.id));return`<button class="ac" data-area="${k}" style="--c:${AR[k][2]}"><b>${AR[k][1]}</b><div class="pr"><i style="width:${t.p}%"></i></div><span>${t.n?t.p+'%':''}</span><small>${t.n?t.a+' de '+t.n:'Nenhuma questão ainda'}</small></button>`}).join(''):'<p>Anote suas questões dentro de cada conteúdo. Aqui aparece quanto você acerta em cada área.</p>'}`}
+ return`<div class="se" style="margin-top:22px"><h2>Acertos por área</h2>${g.n?`<strong>${g.p}%</strong>`:''}</div>${g.n?`<p class="leve">${qt(g.n,['questão feita','questões feitas'])}, ${qt(g.a,['certa','certas'])}</p>`+Object.keys(AR).map(k=>{const t=soma(deA(k).map(c=>c.id));return`<button class="ac" data-area="${k}" style="--c:${AR[k][2]}"><b>${AR[k][1]}</b><div class="pr"><i style="width:${t.p}%"></i></div><span>${t.n?t.p+'%':''}</span><small>${t.n?t.a+' de '+t.n:'Nenhuma questão ainda'}</small></button>`}).join(''):'<p>Responda questões no banco, dentro de cada conteúdo. Aqui aparece quanto você acerta em cada área.</p>'}`}
 /* ===== Peças ===== */
 const CK='<i><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.4 3.5L14 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
 const seta=d=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?'M12.5 4L6.5 10l6 6':'M7.5 4l6 6-6 6'}"/></svg>`;
@@ -1881,7 +1887,7 @@ const cartao=s=>{const t=tempo()?.id==s.id,v=total(s),k=s.c&&C[s.c].k;
  return`<section class="cd" style="${cor(info(s))}"><span class="pl">${s.c?AR[area(s)][1]:s.tipo=='sim'?'Simulado':s.tipo=='rev'?'Revisão':'Treino'}</span><h2>${esc(k?DADOS.K[k]:nome(s))}</h2><p>${k?parte(s)+': '+esc(nome(s)):s.c?esc(C[s.c].top):dica[s.tipo]}</p>
  ${t||v?`<div class="tm" id="${t?'tm':''}" role="timer">${relogio(v)}</div><p class="cen leve">de ${prev(s)/3600} ${prev(s)>3600?'horas previstas':'hora prevista'}</p><div class="pr"><i id="${t?'tb':''}" style="width:${Math.min(100,v/prev(s)*100)}%"></i></div>`:''}
  <div class="par">${t?`<button class="bt s" data-pausa>Pausar</button><button class="bt" data-ok="${s.id}">Concluir</button>`:`<button class="bt s" data-ok="${s.id}">${v?'Concluir':'Já estudei'}</button><button class="bt" data-vai="${s.id}">${v?'Continuar':'Iniciar tempo'}</button>`}</div>
- ${s.c?`<button class="lk" data-c="${s.c}">${k?'Ver o caso e copiar o pedido':'Ver detalhes'}</button>`:''}</section>`};
+ ${s.c?`<button class="lk" data-c="${s.c}">${k?'Ver o caso e copiar o pedido':'Ver detalhes'}</button>${linkQ(C[s.c],'lk aq')}`:''}</section>`};
 const avisoMurcha=l=>l.map(s=>`<section class="avm"><svg viewBox="0 0 66 84" width="66" height="84" aria-hidden="true">${murcha(24,84,54,info(s),1.2)}</svg><div><h2>${s.c?'A flor de '+AR[area(s)][1]+' murchou':'Ficou para trás'}</h2><p>${esc(nome(s))} ficou sem estudar em ${dm(st(s).murcha||data(s))}.${data(s)>=hoje?' Agora está em '+dm(data(s))+'.':''}</p></div><div class="par"><button class="bt s" ${data(s)<hoje?`data-adia="${s.id}">Próxima folga`:`data-data="${s.id}">Mudar data`}</button><button class="bt" data-vai="${s.id}">Estudar agora</button></div></section>`).join('');
 /* ===== Telas ===== */
 let tela='hoje',modo='semana',mes='',sem='',dia='',ar='',ct='',filtro='todos',busca='',semJ='';
@@ -1899,7 +1905,7 @@ hoje(){
  const pri=falta.find(s=>s.id==t?.id)||falta[0];
  if(pri)c+=cartao(pri);
  for(const s of falta)if(s!=pri)c+=`<div class="mi" style="${cor(info(s))}"><button class="ck" data-ok="${s.id}" aria-pressed="false" aria-label="Concluir: ${esc(nome(s))}">${CK}</button><button ${s.c?`data-c="${s.c}"`:''}><b>${esc(nome(s))}</b><span>${rotulo(s)}</span></button></div>`;
- for(const s of fe)c+=`<div class="mi ok" style="${cor(info(s))}"><button class="ck" data-nao="${s.id}" aria-pressed="true" aria-label="Desmarcar: ${esc(nome(s))}">${CK}</button><button ${s.c?`data-c="${s.c}"`:''}><b>${esc(nome(s))}</b><span>Estudado hoje${total(s)?', '+hm(total(s)):''}</span></button></div>`;
+ for(const s of fe)c+=`<div class="mi ok" style="${cor(info(s))}"><button class="ck" data-nao="${s.id}" aria-pressed="true" aria-label="Desmarcar: ${esc(nome(s))}">${CK}</button><button ${s.c?`data-c="${s.c}"`:''}><b>${esc(nome(s))}</b><span>Estudado hoje${total(s)?', '+hm(total(s)):''}</span></button>${s.c?linkQ(C[s.c],'mq'):''}</div>`;
  c+=revs.map(x=>revLinha(x)).join('')+revF.map(x=>revLinha(x,1)).join('');
  if(!l.length&&!extra){
   const fim=!SL.some(s=>!feito(s));
@@ -2073,6 +2079,7 @@ window.claude?.use?.('downloads').then(x=>dl=x,()=>{});
  if(!db){local.hidden=false;return}
  const erro=()=>{local.hidden=false};
  db.collection('itens').onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;const n={};for(const d of q.docs)n[d.id]={...d.data()};for(const k in pend)if(k.startsWith('itens/'))n[k.slice(6)]=pend[k];if(JSON.stringify(n)==JSON.stringify(S.itens))return;S.itens=n;guarda();pinta()},erro);
+ for(const[col,k]of[['questoes','qb'],['aprender','ap']])db.collection(col).onSnapshot(q=>{if(q.metadata?.fromCache&&!q.docs.length)return;const n={};for(const d of q.docs)if(!d.id.startsWith('banco_'))n[d.id]={...d.data()};if(JSON.stringify(n)==JSON.stringify(S[k]))return;S[k]=n;guarda();pinta()},()=>{});
  db.doc('ajustes/geral').onSnapshot(d=>{if(!d.exists||pend['ajustes/geral'])return;const n={...d.data()};if(JSON.stringify(n)==JSON.stringify(S.aj))return;S.aj=n;guarda();pinta()},erro);
  manda();
 })();
